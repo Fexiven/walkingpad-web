@@ -1,0 +1,11 @@
+{
+  "name": "WalkingPad Web",
+  "short_name": "WalkingPad",
+  "description": "Control a KingSmith WalkingPad treadmill from your browser over Bluetooth.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f1720",
+  "theme_color": "#0e8f6e",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

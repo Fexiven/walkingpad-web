@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>WalkingPad Web</title>
+    <meta name="description" content="Control a KingSmith WalkingPad treadmill from your browser over Bluetooth. No app, no server." />
+    <meta name="theme-color" content="#0f1720" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f4f6f8" media="(prefers-color-scheme: light)" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="stylesheet" href="css/style.css" />
+    <script type="module" src="js/app.js"></script>
+  </head>
+  <body>
+    <header class="bar">
+      <div class="brand">
+        <img src="icon.svg" alt="" width="28" height="28" />
+        <span>WalkingPad Web</span>
+      </div>
+      <div id="conn" class="pill" data-state="off"><span class="dot"></span><span id="conn-text">Not connected</span></div>
+    </header>
+
+    <main>
+      <section id="notice" class="notice" hidden></section>
+
+      <section id="connect-card" class="card hero">
+        <h1>Control your WalkingPad from the browser</h1>
+        <p class="lead">
+          No app and no server: this page talks to the treadmill directly over Bluetooth. Nothing leaves your device.
+        </p>
+        <div class="row">
+          <button id="btn-connect" class="btn primary lg">Connect treadmill</button>
+          <button id="btn-demo" class="btn ghost lg">Try the demo</button>
+        </div>
+        <label class="check"><input type="checkbox" id="opt-showall" /> List all Bluetooth devices (if your pad doesn't show up)</label>
+        <ul class="tips">
+          <li>Close the KS Fit app on your phone first. The pad only accepts one connection.</li>
+          <li>Works in Chrome, Edge and Opera on desktop and Android. On iPhone, use the Bluefy browser.</li>
+        </ul>
+      </section>
+
+      <section id="control" hidden>
+        <div class="card speed-card">
+          <div class="state-line">
+            <span id="state" class="state" data-state="stopped">Stopped</span>
+            <span id="device-name" class="muted"></span>
+          </div>
+          <div class="speed" aria-live="polite">
+            <span id="speed">0.0</span><span class="unit" id="speed-unit">km/h</span>
+          </div>
+          <div class="target">Target <strong id="target">2.0</strong> <span id="target-unit">km/h</span></div>
+
+          <div class="speed-ctrl">
+            <button id="btn-down" class="btn round" aria-label="Slower" title="Slower (↓)">−</button>
+            <input type="range" id="slider" min="0.5" max="6" step="0.1" value="2" aria-label="Target speed" />
+            <button id="btn-up" class="btn round" aria-label="Faster" title="Faster (↑)">+</button>
+          </div>
+          <div class="presets" id="presets"></div>
+
+          <div class="actions">
+            <button id="btn-start" class="btn primary xl" title="Start / pause (Space)">Start</button>
+            <button id="btn-stop" class="btn danger xl" title="Stop (Esc)">Stop</button>
+          </div>
+
+          <div id="modes" class="segmented" role="group" aria-label="Pad mode" hidden>
+            <button data-mode="manual">Manual</button>
+            <button data-mode="auto">Auto</button>
+            <button data-mode="standby">Standby</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Session</h2>
+            <button id="btn-reset" class="btn small ghost">Reset</button>
+          </div>
+          <div class="stats">
+            <div class="stat"><span class="label">Time</span><span class="value" id="st-time">0:00</span></div>
+            <div class="stat"><span class="label">Distance</span><span class="value"><span id="st-dist">0.00</span> <small id="st-dist-unit">km</small></span></div>
+            <div class="stat"><span class="label">Steps</span><span class="value" id="st-steps">0</span></div>
+            <div class="stat"><span class="label">Avg speed</span><span class="value"><span id="st-avg">0.0</span> <small id="st-avg-unit">km/h</small></span></div>
+            <div class="stat" id="tile-kcal" hidden><span class="label">Calories</span><span class="value"><span id="st-kcal">0</span> <small>kcal</small></span></div>
+          </div>
+          <p class="hint">Totals carry over when you pause, step off, or the pad resets its own counter.</p>
+        </div>
+
+        <div class="row end">
+          <button id="btn-disconnect" class="btn ghost">Disconnect</button>
+        </div>
+      </section>
+
+      <section id="reconnect-card" class="card" hidden>
+        <p><strong>Connection lost.</strong> <span class="muted">The belt keeps whatever it was doing. Use the remote or the pad's button to stop it.</span></p>
+        <div class="row">
+          <button id="btn-reconnect" class="btn primary">Reconnect</button>
+          <button id="btn-forget" class="btn ghost">Choose another device</button>
+        </div>
+      </section>
+
+      <details class="card" id="settings">
+        <summary>Settings</summary>
+        <form id="settings-form" class="form" onsubmit="return false">
+          <label>Units
+            <select name="units">
+              <option value="kmh">km/h, km</option>
+              <option value="mph">mph, miles</option>
+            </select>
+          </label>
+          <label>Speed step
+            <select name="step">
+              <option value="0.1">0.1</option>
+              <option value="0.5">0.5</option>
+            </select>
+          </label>
+          <label>Max speed (km/h)
+            <input name="maxSpeed" type="number" min="1" max="20" step="0.5" />
+          </label>
+          <label>Presets (km/h, comma separated)
+            <input name="presets" type="text" inputmode="decimal" />
+          </label>
+          <label class="check"><input name="wakeLock" type="checkbox" /> Keep the screen on while walking</label>
+        </form>
+        <p class="hint">Shortcuts: <kbd>Space</kbd> start / pause, <kbd>↑</kbd> <kbd>↓</kbd> speed, <kbd>Esc</kbd> stop.</p>
+      </details>
+
+      <details class="card" id="log-card">
+        <summary>Bluetooth log</summary>
+        <div class="row">
+          <label class="check"><input type="checkbox" id="log-verbose" /> Include status polling</label>
+          <button id="btn-copylog" class="btn small ghost">Copy</button>
+          <button id="btn-clearlog" class="btn small ghost">Clear</button>
+        </div>
+        <pre id="log" class="log" aria-live="off"></pre>
+        <p class="hint">If your model doesn't work, copy this log into an issue on GitHub.</p>
+      </details>
+    </main>
+
+    <footer>
+      <p>
+        Unofficial and not affiliated with KingSmith. Use at your own risk: always keep the remote or the pad's own stop button within reach.
+      </p>
+      <p>
+        <a href="https://github.com/Fexiven/walkingpad-web">Source on GitHub</a>
+        · Protocol work by <a href="https://github.com/ph4r05/ph4-walkingpad">ph4-walkingpad</a>
+        and <a href="https://github.com/mcdax/walkingpad-controller">walkingpad-controller</a>
+      </p>
+    </footer>
+
+    <div id="toast" class="toast" role="status" hidden></div>
+  </body>
+</html>
